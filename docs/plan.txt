@@ -1,0 +1,23 @@
+LANKA TREK - DESIGN PLAN
+
+IDEA
+The website is the real Knuckles Range. The mountains are built from real height data, the forest and paddy
+from real land-cover data. Scrolling walks Lanka Trek's own 3-day trek: tea, cloud forest, cardamom hut,
+hidden waterfalls, waterfall cave, grassland, Ranamure village. Then the visitor rises through the clouds,
+sees the whole island and picks a trek. The page ends back at the cave camp, by the fire, with the booking form.
+
+KEPT FROM THEIR BRAND
+Logo, unchanged. Font: Kumbh Sans. Green 63AB45, orange F7921E, forest black 1C231F, mist F3F8F6.
+Tagline "Journey Beyond the Ordinary". Their tours, prices, reviews and photos.
+
+ONE BOLD THING: the walk. Everything around it stays quiet.
+- Peaks are labelled like the panorama board at a viewpoint, with real heights.
+- The hiker from the logo walks along the bottom of the screen on the true height profile of the route.
+- In the dark, the visitor's cursor or finger is the head torch.
+
+WHAT A BUYER NEEDS, IN ORDER
+See it - find a trek that fits my days, fitness and money - know the real price for my group -
+know what is included - trust the guides - ask, without paying yet.
+
+NOT DOING
+No fake numbers. No made-up reviews. No card payments. No scroll-hijacking: the page scrolls normally.

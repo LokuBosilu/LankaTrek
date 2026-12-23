@@ -1,0 +1,42 @@
+{
+  "name": "lanka-trek-3d",
+  "version": "1.0.0",
+  "description": "Immersive 3D website for Lanka Trek, built on the real shape of Sri Lanka's mountains",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "start": "node server/index.js",
+    "test": "vitest run",
+    "e2e": "node tests/buyer.mjs desktop phone && node tests/buyer.mjs tablet calm && node tests/buyer.mjs keys no3d", "smooth": "node tests/smooth.mjs"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/kumbh-sans": "^5.3.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
+    "cheerio": "^1.2.0",
+    "geotiff": "^3.0.5",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
