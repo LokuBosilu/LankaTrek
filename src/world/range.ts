@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Grid, canopyTile } from './grid';
+import { rest } from './rest';
 import { U, makeSky, mat } from './glsl';
 import { FALLS, ROUTE } from './route';
 
@@ -14,16 +15,20 @@ float hlin(vec2 p){vec2 g=(p/uSize+.5)*uGrid-.5,i=floor(g),f=g-i;ivec2 q=ivec2(i
 
 /** The Knuckles Range from the air. 1 unit is 100 metres. */
 export class Range {
-  scene = new THREE.Scene(); trees: THREE.Mesh[] = []; dots: THREE.InstancedMesh; walk = { value: 0 };
-  private shadow: THREE.WebGLRenderTarget; private sq: THREE.Mesh; private sc = new THREE.Scene(); private cam = new THREE.Camera(); private last = new THREE.Vector3(9, 9, 9);
-  path: THREE.CatmullRomCurve3;
-  constructor(public g: Grid, quality: number) {
+  scene = new THREE.Scene(); trees: THREE.Mesh[] = []; dots!: THREE.InstancedMesh; walk = { value: 0 };
+  private shadow!: THREE.WebGLRenderTarget; private sq!: THREE.Mesh; private sc = new THREE.Scene(); private cam = new THREE.Camera(); private last = new THREE.Vector3(9, 9, 9);
+  path!: THREE.CatmullRomCurve3;
+  private constructor(public g: Grid) {}
+  /** Built in small steps, so the page never freezes. `on` hears how far it is, 0 to 1. */
+  static async make(g: Grid, quality: number, on: (f: number) => void = () => {}) { const r = new Range(g); await r.build(g, quality, on); return r; }
+  private async build(g: Grid, quality: number, on: (f: number) => void) {
     // the two open grasslands of day 3; the land-cover data shows them half hidden by scrub
-    for (const [la, lo, rad] of [[7.4752, 80.7962, 6], [7.4988, 80.7955, 5]]) { const x0 = g.x(lo), z0 = g.z(la); for (let j = 0; j < g.d; j++) for (let i = 0; i < g.w; i++) { const x = ((i + 0.5) / g.w - 0.5) * g.ux, z = ((j + 0.5) / g.d - 0.5) * g.uz, d = Math.hypot(x - x0, z - z0) + Math.sin(x * 1.1) * 0.9 + Math.sin(z * 1.5 + x) * 0.7; if (d < rad && g.cover[j * g.w + i] === 10) g.cover[j * g.w + i] = 30; } }
+    for (const [la, lo, rad] of [[7.4752, 80.7962, 6], [7.4988, 80.7955, 5]]) { const x0 = g.x(lo), z0 = g.z(la); for (let j = 0; j < g.d; j++) for (let i = 0; i < g.w; i++) { const x = ((i + 0.5) / g.w - 0.5) * g.ux, z = ((j + 0.5) / g.d - 0.5) * g.uz; if (Math.abs(z - z0) > rad + 2) break; if (Math.abs(x - x0) > rad + 2) continue; const d = Math.hypot(x - x0, z - z0) + Math.sin(x * 1.1) * 0.9 + Math.sin(z * 1.5 + x) * 0.7; if (d < rad && g.cover[j * g.w + i] === 10) g.cover[j * g.w + i] = 30; } }
     const teaAt = [g.x(80.787), g.z(7.4135)], pad = [[7.5142, 80.792], [7.506, 80.7895], [7.499, 80.7868], [7.522, 80.7965], [7.4415, 80.8442]].map(([a, o]) => [g.x(o), g.z(a)]);
-    const [tA, tB] = g.maps((x, z, m) => { const d = Math.hypot((x - teaAt[0]) / 26, (z - teaAt[1]) / 20); return m < 1330 ? Math.max(0, Math.min(1, (1 - d) * 3)) : 0; },
-      (x, z, m) => { let v = 0; for (const [a, b] of pad) v = Math.max(v, 1 - Math.hypot(x - a, z - b) / 6.5); return m < 640 || v > 0.6 ? Math.max(0, Math.min(1, v * 3)) : 0; });
-    const T = { tH: { value: g.heightTex() }, tA: { value: tA }, tB: { value: tB }, tC: { value: canopyTile() }, tS: { value: null as THREE.Texture | null }, uGrid: { value: new THREE.Vector2(g.w, g.d) }, uSize: { value: new THREE.Vector2(g.ux, g.uz) }, uK: { value: g.lift / g.unit } };
+    const [tA, tB] = await g.maps((x, z, m) => { if (m >= 1330) return 0; const a = (x - teaAt[0]) / 26, b = (z - teaAt[1]) / 20, d = a * a + b * b; return d >= 1 ? 0 : Math.min(1, (1 - Math.sqrt(d)) * 3); },
+      (x, z, m) => { let v = 0; for (const [a, b] of pad) { const p = x - a, q = z - b, d = p * p + q * q; if (d < 42.25) v = Math.max(v, 1 - Math.sqrt(d) / 6.5); } return m < 640 || v > 0.6 ? Math.max(0, Math.min(1, v * 3)) : 0; });
+    on(0.4); const canopy = await canopyTile(); on(0.7);
+    const T = { tH: { value: g.heightTex() }, tA: { value: tA }, tB: { value: tB }, tC: { value: canopy }, tS: { value: null as THREE.Texture | null }, uGrid: { value: new THREE.Vector2(g.w, g.d) }, uSize: { value: new THREE.Vector2(g.ux, g.uz) }, uK: { value: g.lift / g.unit } };
     // long soft mountain shadows, marched across the height grid whenever the sun moves
     this.shadow = new THREE.WebGLRenderTarget(g.w >> 1, g.d >> 1, { depthBuffer: false }); T.tS.value = this.shadow.texture;
     this.sq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`, `${HEIGHT}varying vec2 vU;void main(){vec2 p=(vU-.5)*uSize;float y=hlin(p)+.12;vec3 s=uSun;float sh=1.,t=.5;
@@ -58,7 +63,7 @@ export class Range {
     this.scene.add(makeSky(), land);
 
     this.path = new THREE.CatmullRomCurve3(ROUTE.map(([la, lo]) => { const x = g.x(lo), z = g.z(la); return new THREE.Vector3(x, 0, z); }), false, 'centripetal');
-    this.plant(T, quality); this.dots = this.trail(); this.scene.add(this.dots, this.water());
+    await rest(); await this.plant(T, quality); on(1); this.dots = this.trail(); this.scene.add(this.dots, this.water());
   }
 
   /** White water running down the real slope below each point. */
@@ -71,7 +76,7 @@ export class Range {
   }
 
   /** Individual trees along the walk; past them the canopy tile takes over. */
-  private plant(T: Record<string, THREE.IUniform>, quality: number) {
+  private async plant(T: Record<string, THREE.IUniform>, quality: number) {
     const g = this.g; let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     const ico = new THREE.IcosahedronGeometry(1, 1); const p = ico.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const b = 1 + 0.2 * Math.sin(x * 5 + 1) * Math.sin(y * 4.3) * Math.sin(z * 5.5 + 2) + 0.13 * Math.sin(x * 11 + y * 9) * Math.sin(z * 12 + 1); p.setXYZ(i, x * b, (y < 0 ? y * 0.75 : y * 0.92) * b, z * b); }
@@ -83,12 +88,13 @@ export class Range {
  float nl=dot(n,uSun);vec3 li=uSunCol*max((nl+.2)/1.2,0.)*sh*(.35+.65*up)+uAmb*mix(.45,1.,ao)*(.45+.6*up);vec3 rd=normalize(vP-cameraPosition);vec3 col=al*li*1.9+al*uSunCol*sh*pow(max(dot(rd,uSun),0.),3.)*1.1*up;gl_FragColor=vec4(grade(atmos(col,vP)),1.);}`, T);
     const L = this.path.getLength(), chunks = 26, per: number[][] = Array.from({ length: chunks }, () => []); const target = quality > 1 ? 27000 : 13000; const v = new THREE.Vector3(), tn = new THREE.Vector3();
     for (let i = 0; i < target; i++) {
+      if (i % 64 === 0) await rest();
       const u = rnd(), side = (rnd() + rnd() - 1) * 3.6; this.path.getPoint(u, v); this.path.getTangent(u, tn); const x = v.x - tn.z * side, z = v.z + tn.x * side; const c = g.cell(x, z), m0 = g.metres(x, z);
       const tea = Math.hypot((x - g.x(80.787)) / 26, (z - g.z(7.4135)) / 20) < 0.95 && m0 < 1330, pad = Math.hypot(x - g.x(80.789), z - g.z(7.507)) < 9 && m0 < 640; const cv = g.cover[c];
       if (cv === 80 || (pad && rnd() < 0.97) || (tea && rnd() < 0.93) || (cv !== 10 && rnd() < 0.93)) continue;
       const r = (tea || cv !== 10 ? 0.04 : 0.062) + rnd() ** 2 * 0.075; if (Math.abs(side) > 1.4 && rnd() < (Math.abs(side) - 1.4) * 0.5) continue; per[Math.min(chunks - 1, Math.floor(u * chunks))].push(x, g.y(x, z) + r * 0.4, z, r, rnd() * 6.28, 0.8 + rnd() * 0.5, rnd());
     }
-    for (const c of per) { if (!c.length) continue; const n = c.length / 7, ge = new THREE.InstancedBufferGeometry(); ge.index = ico.index; ge.setAttribute('position', ico.attributes.position); ge.setAttribute('normal', ico.attributes.normal); const a = new Float32Array(n * 4), b = new Float32Array(n * 3); const box = new THREE.Box3(); for (let i = 0; i < n; i++) { a.set(c.slice(i * 7, i * 7 + 4), i * 4); b.set(c.slice(i * 7 + 4, i * 7 + 7), i * 3); box.expandByPoint(v.set(c[i * 7], c[i * 7 + 1], c[i * 7 + 2])); } ge.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 4)); ge.setAttribute('aQ', new THREE.InstancedBufferAttribute(b, 3)); ge.instanceCount = n; ge.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); ge.boundingSphere.radius += 0.5; const me = new THREE.Mesh(ge, m); this.trees.push(me); this.scene.add(me); }
+    for (const c of per) { await rest(); if (!c.length) continue; const n = c.length / 7, ge = new THREE.InstancedBufferGeometry(); ge.index = ico.index; ge.setAttribute('position', ico.attributes.position); ge.setAttribute('normal', ico.attributes.normal); const a = new Float32Array(n * 4), b = new Float32Array(n * 3); const box = new THREE.Box3(); for (let i = 0; i < n; i++) { a.set(c.slice(i * 7, i * 7 + 4), i * 4); b.set(c.slice(i * 7 + 4, i * 7 + 7), i * 3); box.expandByPoint(v.set(c[i * 7], c[i * 7 + 1], c[i * 7 + 2])); } ge.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 4)); ge.setAttribute('aQ', new THREE.InstancedBufferAttribute(b, 3)); ge.instanceCount = n; ge.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); ge.boundingSphere.radius += 0.5; const me = new THREE.Mesh(ge, m); this.trees.push(me); this.scene.add(me); }
     void L;
   }
 

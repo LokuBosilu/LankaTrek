@@ -8,6 +8,7 @@ import { Island } from './island';
 import { MOODS, setMood, type MoodName } from './moods';
 import { Range } from './range';
 import { PEAKS } from './route';
+import { lens } from './view';
 
 type Pose = { p: THREE.Vector3; l: THREE.Vector3 };
 type K = { t: number; p: THREE.Vector3; l: THREE.Vector3 };
@@ -19,7 +20,7 @@ export const FINDS: [string, number, number, number][] = [['tent', -3.9, 0.9, -8
 /** Runs the 3D places behind the page: which one is showing, where the camera is, and how the light changes. */
 export class World {
   r: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(45, 1, 0.05, 3000); range?: Range; forest?: Forest; cave?: Cave; island?: Island;
-  quality: number; still: boolean; ready = false; fps = 60; get scale() { return this.fit[this.on]; } onReady?: (profile: number[]) => void; onStop?: (i: number) => void; onWalk?: (walk: number) => void; onFind?: (id: string | null) => void; onProgress?: (f: number) => void;
+  quality: number; still: boolean; ready = false; fps = 60; get scale() { return this.fit[this.on]; } onReady?: (profile: number[]) => void; onFail?: () => void; onStop?: (i: number) => void; onWalk?: (walk: number) => void; onFind?: (id: string | null) => void; onProgress?: (f: number) => void; /** Resolves when nothing else is using the graphics chip, so the timing in `rate` is fair. */ quiet?: (on: boolean) => Promise<unknown>; /** The place the visitor is looking at can be drawn. */ onHere?: () => void; /** Set while the loading screen covers everything: one picture is drawn and kept, the rest would be wasted work. */ hidden = false; private peeked = false;
   private stages: { el: HTMLElement; i: number }[] = []; private t = 0; private goal = 0; private covered = false; private last = 0; private raf = 0; private intro = 1; private keys = new Map<string, K[]>();
   private yaw = 0; private pitch = 0; private px = 0; private py = 0; private drag = 0; private dragging: { x: number; y: number; id: number; moved: boolean } | null = null; private torch = V(); private touch = false; private torchOn = 0; private pointerAt = 0;
   private labels: { el: HTMLElement; at: THREE.Vector3; ok: boolean }[] = []; private pins: { el: HTMLElement; at: THREE.Vector3 }[] = []; private focus: Focus = null; private fp: Pose = { p: V(), l: V() }; private fset = false; private off = { x: 0, y: 0, z: 1 }; private calm = 0; private acc = 0; private frames = 0; private stopNow = -1; private walkNow = -1; private find: string | null = null; private slot = 0; private dead = false; private failed = false; private haze = 0;
@@ -37,13 +38,13 @@ export class World {
   private async load() {
     const pause = (ms = 0) => new Promise((k) => setTimeout(k, ms));
     try {
-      const g = await Grid.load('knuckles', 100, 1.3, this.onProgress); if (this.dead) return; await pause(); this.range = new Range(g, this.quality); this.makeKeys(g); this.peaks(g); await this.compile(this.range.scene); if (this.dead) return; const q: Pose = { p: V(), l: V() }; this.pose(0, 0, q); this.range.prepare(this.r, this.cam); this.rate('range', q); this.ready = true;
+      const far = (f: number) => this.onProgress?.(f); const g = await Grid.load('knuckles', 100, 1.3, (f) => far(0.08 + f * 0.5)); if (this.dead) return; await pause(); const land = await Range.make(g, this.quality, (f) => far(0.6 + f * 0.28)); if (this.dead) return; this.range = land; this.makeKeys(g); this.peaks(g); await pause(); await this.compile(land.scene); if (this.dead) return; far(0.96); const q: Pose = { p: V(), l: V() }; this.pose(0, 0, q); this.range.prepare(this.r, this.cam); await this.measure('range', q); if (this.dead) return; this.ready = true;
       const v = V(); this.onReady?.(Array.from({ length: 121 }, (_, i) => { this.range!.path.getPointAt(i / 120, v); return g.metres(v.x, v.z); }));
       const idle = () => new Promise<void>((k) => ('requestIdleCallback' in window ? requestIdleCallback(() => k(), { timeout: 1500 }) : setTimeout(k, 300)));
       const order: SceneName[] = STOPS[Math.round(this.goal)].scene === 'cave' ? ['cave', 'forest', 'island'] : STOPS[Math.round(this.goal)].scene === 'island' ? ['island', 'forest', 'cave'] : ['forest', 'cave', 'island'];
-      await pause(this.goal < 0.5 ? 900 : 0);
-      for (const n of order) { await idle(); if (this.dead) return; if (n === 'forest') { const f = new Forest(this.quality); await this.compile(f.scene); this.forest = f; this.pose(2, 2, q); this.rate('forest', q); } else if (n === 'cave') { const c = new Cave(this.quality); await this.compile(c.scene); this.cave = c; this.pose(5, 5, q); this.rate('cave', q); } else { const ig = await Grid.load('island', 1000, 8); await idle(); const s = new Island(ig, this.quality); await this.compile(s.scene); this.island = s; q.p.set(0, 420, 260); q.l.set(0, 0, 0); this.rate('island', q); this.place(); } }
-    } catch (e) { this.failed = true; console.warn('The 3D view could not load; showing photos instead.', e); document.documentElement.classList.add('no3d'); }
+      const here = () => this.covered || !!this.show(STOPS[Math.round(this.goal)].scene); let told = here(); if (told) this.onHere?.(); await pause(this.goal < 0.5 ? 900 : 0);
+      for (const n of order) { await idle(); if (this.dead) return; if (n === 'forest') { const f = new Forest(this.quality); await this.compile(f.scene); this.forest = f; this.pose(2, 2, q); await this.measure('forest', q); } else if (n === 'cave') { const c = new Cave(this.quality); await this.compile(c.scene); this.cave = c; this.pose(5, 5, q); await this.measure('cave', q); } else { const ig = await Grid.load('island', 1000, 8); await idle(); const s = new Island(ig, this.quality); await this.compile(s.scene); this.island = s; q.p.set(0, 420, 260); q.l.set(0, 0, 0); await this.measure('island', q); this.place(); } if (this.dead) return; if (!told && here()) { told = true; this.onHere?.(); } }
+    } catch (e) { this.failed = true; console.warn('The 3D view could not load; showing photos instead.', e); document.documentElement.classList.add('no3d'); this.onFail?.(); }
   }
   /** Build the shaders, then draw once into a tiny hidden picture, so nothing has to load at the moment it is first seen. */
   private async compile(s: THREE.Scene) {
@@ -51,6 +52,11 @@ export class World {
     for (let k = 0; k < all.length; k += 4) { const old = all.map((o) => o.visible); all.forEach((o, i) => (o.visible = i >= k && i < k + 4)); this.r.setRenderTarget(this.tiny); this.r.render(s, this.cam); this.r.setRenderTarget(null); all.forEach((o, i) => (o.visible = old[i])); if (this.ready) await new Promise((q) => setTimeout(q, 20)); }
     all.forEach((o, i) => (o.visible = see[i])); for (const [o, c] of cull) o.frustumCulled = c;
   }
+  /** The loading scene already brought the visitor to the first view: start there, with no mist to clear. */
+  arrive() { if (this.goal >= 0.5) return false; this.intro = 0; return true; }
+  private async measure(n: SceneName, pose: Pose) { await this.quiet?.(true); if (!this.dead) this.rate(n, pose); void this.quiet?.(false); }
+  /** How far along the walk the visitor is, 0 to 1. */
+  get walked() { return Math.max(0, this.walkNow); }
   private tiny = new THREE.WebGLRenderTarget(4, 4);
   /** Time one full-size picture of a place and choose how finely this machine can draw it. */
   private rate(n: SceneName, pose: Pose) {
@@ -92,13 +98,14 @@ export class World {
   private show(name: SceneName) { return name === 'range' ? this.range?.scene : name === 'forest' ? this.forest?.scene : name === 'cave' ? this.cave?.scene : this.island?.scene; }
   private tick = (now: number) => {
     this.raf = requestAnimationFrame(this.tick); const raw = now - (this.last || now); const dt = clamp(raw / 1000, 0, 0.1); this.last = now; this.read(); if (document.hidden || this.failed || !this.ready || this.covered) { this.frames = 0; this.acc = 0; if (this.covered) this.t = this.goal; return; }
+    if (this.hidden && this.peeked) { this.t = this.goal; this.frames = 0; this.acc = 0; return; } if (this.show(STOPS[Math.round(this.goal)].scene)) this.peeked = true;
     U.uTime.value += dt; const jump = Math.abs(this.goal - this.t) > 1.6; if (jump) { this.haze = 1; this.t = this.goal; } this.t = this.still ? this.goal : damp(this.t, this.goal, 5.5, dt); this.haze = Math.max(0, this.haze - dt * 1.3);
     const i = clamp(Math.round(this.t), 0, STOPS.length - 1), s = STOPS[i], u = this.t - i, j = clamp(i + (u >= 0 ? 1 : -1), 0, STOPS.length - 1), n = STOPS[j], same = this.runOf(i) === this.runOf(j) && i !== j, edge = 0.5 - Math.abs(u); const sc = this.show(s.scene);
     // light: blend to the neighbour in the same place, or hide the change of place in mist
     const m = same ? 0.5 * smoothstep(Math.abs(u), 0.12, 0.5) : 0; setMood(MOODS[s.mood as MoodName], MOODS[n.mood as MoodName], m); this.intro = Math.max(0, this.intro - dt / (this.still ? 0.4 : 2.6));
     let white = same || i === j ? 0 : 1 - smoothstep(edge, 0.03, 0.2); if (s.id === 'plan' || (s.id === 'treks' && u > 0)) white = 0; white = Math.max(white, this.intro ** 1.5, sc ? this.haze : 1); U.uWhite.value = white;
     if (this.on !== s.scene && sc) { this.on = s.scene; this.frames = 0; this.acc = 0; } else this.pace(raw);
-    const c = this.cam, P = this.now; const narrow = innerWidth / innerHeight < 1.05; let fov = lerp(s.fov, same ? n.fov : s.fov, m); if (narrow) fov = Math.min(74, Math.max(fov, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(s.scene === 'range' ? 21 : 24)) / c.aspect)))); c.fov = fov;
+    const c = this.cam, P = this.now; const narrow = innerWidth / innerHeight < 1.05; c.fov = lens(lerp(s.fov, same ? n.fov : s.fov, m), innerWidth / innerHeight, s.scene === 'range' ? 21 : 24);
     if (s.scene === 'island') this.islandPose(P, dt); else { this.pose(this.t, i, P); this.fset = false; }
     if (this.intro > 0 && s.id === 'top' && !this.still) { const e = this.intro ** 2.2; P.p.x -= 9 * e; P.p.y += 3.5 * e; P.p.z += 6 * e; }
     if (s.scene === 'range' && this.range) { const g = this.range.g; P.p.y = Math.max(P.p.y, g.y(P.p.x, P.p.z) + 0.9); }

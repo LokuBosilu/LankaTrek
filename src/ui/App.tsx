@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Tour } from '../../shared/enquiry.js';
 import type { World } from '../world/world';
+import { loading } from '../loading/control';
+import { goBack } from '../loading/place';
 import { Sound } from '../sound';
 import { STOPS } from '../stops';
 import { Finder } from './Finder';
@@ -21,10 +23,11 @@ export const App = () => {
   const [world, setWorld] = useState<World | null>(null), [profile, setProfile] = useState<number[]>([]), [at, setAt] = useState(0), [loaded, setLoaded] = useState(0), [ready, setReady] = useState(false);
   const [find, setFind] = useState<string | null>(null), [found, setFound] = useState<string[]>([]), [people, setPeople] = useState(2), [trek, setTrek] = useState<Tour | null>(null), [open, setOpen] = useState<Tour | null>(fromHash), [zoom, setZoom] = useState<{ list: string[]; i: number } | null>(null), [noise, setNoise] = useState(false);
 
+  useLayoutEffect(() => goBack(!loading.open), []);
   useEffect(() => {
-    let w: World | null = null, gone = false; const off = () => { document.documentElement.classList.add('no3d'); setReady(true); };
+    let w: World | null = null, gone = false; const off = () => { document.documentElement.classList.add('no3d'); setReady(true); loading.close(); };
     const test = document.createElement('canvas').getContext('webgl2'); if (!test) { off(); return; } test.getExtension('WEBGL_lose_context')?.loseContext();
-    import('../world/world').then(({ World }) => { if (gone || !canvas.current || !labels.current) return; w = new World(canvas.current, labels.current); w.onProgress = setLoaded; w.onReady = (p) => { setProfile(p); setReady(true); }; w.onStop = setAt; w.onFind = (f) => { setFind(f); if (f) setFound((l) => (l.includes(f) ? l : [...l, f])); }; setWorld(w); if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { world: World }).world = w; }).catch(off);
+    import('../world/world').then(({ World }) => { if (gone || !canvas.current || !labels.current) return; w = new World(canvas.current, labels.current); w.onProgress = (f) => { setLoaded(Math.round(f * 100) / 100); loading.to(f); }; w.quiet = loading.quiet; w.onFail = loading.close; w.onReady = (p) => { setProfile(p); setReady(true); }; w.hidden = loading.open; w.onHere = () => { const v = w!; loading.finish(loading.open && v.arrive(), () => { v.hidden = false; }); }; w.onStop = setAt; w.onFind = (f) => { setFind(f); if (f) setFound((l) => (l.includes(f) ? l : [...l, f])); }; setWorld(w); if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { world: World }).world = w; }).catch(off);
     return () => { gone = true; w?.dispose(); };
   }, []);
   useEffect(() => { sound.current.place(STOPS[at].id); }, [at]);

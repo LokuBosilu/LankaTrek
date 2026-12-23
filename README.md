@@ -12,6 +12,10 @@ A 3D website for [Lanka Trek](https://www.lankatrek.com/), a trekking company in
 - **An enquiry form.** It checks the details and writes a ready WhatsApp message or email. The visitor presses send. The site takes no payments and stores nothing.
 - **Works for more people.** It has phone and tablet layouts, keyboard support and a calmer version for people who turn off motion. If 3D is not available, it shows photos instead.
 
+![The loading screen: a contour map rising into the mountains](docs/loading.jpg)
+
+While the page loads, a real contour map of the Knuckles rises into 3D and a hiker walks the trail to show how far it is. The real mountains then appear under the same lines. It stays for at least 3 seconds (`LEAST` in `src/loading/control.ts`), and a button opens the page early. After a refresh the visitor comes back to the same place on the page.
+
 ![Tea fields, cloud forest, the hut and the cave camp](docs/walk-desktop.jpg)
 
 <details>
@@ -49,7 +53,8 @@ Then open http://localhost:4190. To use another port, set `PORT` before `npm sta
 | `npm run build` | Checks the types and builds the site into `dist` |
 | `npm start` | Runs the built site |
 | `npm test` | Checks prices, dates, tour data, the form and the server. Build first |
-| `npm run e2e` | Goes through the site like a buyer, on six setups |
+| `npm run e2e` | Goes through the site like a buyer, on six setups, then checks the loading screen |
+| `npm run loading` | Checks only the loading screen, also when files are missing or 3D is off |
 | `npm run smooth` | Measures how smooth the scrolling is |
 
 `e2e` and `smooth` need the site running in another window, and a test browser. Install the browser once with `npx playwright install chromium`. Both were written on Windows and use its graphics system (Direct3D 11), so other systems may need different browser settings in `tests`.
@@ -59,6 +64,7 @@ Then open http://localhost:4190. To use another port, set `PORT` before `npm sta
 | Path | What is inside |
 | --- | --- |
 | `src/world` | The 3D places and their shaders |
+| `src/loading` | The loading screen. Its 3D scene runs in a web worker, so it keeps moving while the page builds the mountains |
 | `src/stops.ts` | Where the camera goes at each stop |
 | `src/ui` | The page: sections, trek finder, form and styles |
 | `shared/tours.json` | Tours, prices and day plans |
@@ -67,6 +73,8 @@ Then open http://localhost:4190. To use another port, set `PORT` before `npm sta
 | `public` | Photos, logo and map data |
 | `scripts` | Tools that prepared the photos, tour data and map data |
 | `tests` | All the tests |
+
+`scripts/loading.mjs` makes the small map and the contour lines for the loading screen from `public/data/knuckles.bin`.
 
 `scripts/assets.mjs` and `scripts/terrain.mjs` need raw downloads that are not in this repo. You do not need them to run the site, because their results are already in `public` and `shared`.
 

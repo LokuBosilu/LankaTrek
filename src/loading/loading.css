@@ -1,0 +1,17 @@
+/* This is put straight into the page (see vite.config.ts), so the loading screen shows before anything else has arrived. */
+html.loading{background:#1c231f}
+#loading{position:fixed;inset:0;height:100vh;height:100lvh;z-index:80;overflow:hidden;color:#fff;background:#1c231f;font:17px/1.55 'Kumbh Sans Variable','Kumbh Sans',system-ui,sans-serif;--km:16.5;--cx:45.21%;--cy:51.61%}
+#loading .map{position:absolute;inset:0;overflow:hidden}
+#loading .map svg{position:absolute;left:50%;top:50%;height:calc(3096.8%/var(--km));aspect-ratio:1000/1169;transform:translate(calc(-1*var(--cx)),calc(-1*var(--cy)));mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
+#loading .map path{fill:none;stroke:#b9c6bf;stroke-opacity:.62;stroke-width:1.2;vector-effect:non-scaling-stroke}
+#loading canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0}#loading.live canvas{opacity:1}#loading.live svg{visibility:hidden}
+@media(max-aspect-ratio:105/100){#loading #loading-words{align-items:stretch}.load-skip{align-self:flex-start}}
+#loading .shade{position:absolute;inset:0;background:radial-gradient(ellipse 62% 58% at 0 100%,#141a17e6 20%,#141a1700)}
+#loading .mark{position:absolute;top:0;left:clamp(16px,3vw,40px);height:72px;display:flex;align-items:center}#loading .mark img{display:block;width:150px;height:auto}@media(max-width:760px){#loading .mark{height:64px}#loading .mark img{width:122px}}
+#loading-words{position:absolute;left:0;right:0;top:0;height:100vh;height:100svh;box-sizing:border-box;padding:0 clamp(16px,4vw,56px) clamp(30px,6vh,56px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start}
+#loading-words p{margin:0}.load-now{font-size:clamp(26px,2.6vw,38px);font-weight:700;line-height:1.15;letter-spacing:-.018em}.load-now span{font-variant-numeric:tabular-nums}#loading-words .load-at{margin-top:8px;color:#d5dfd9}
+.load-skip{box-sizing:border-box;height:50px;margin-top:20px;animation:load-skip .4s 2.5s both}@keyframes load-skip{from{opacity:0;visibility:hidden}}
+#loading.fade{opacity:0;transition:opacity .7s;pointer-events:none}#loading.fade #loading-words{opacity:0;transition:opacity .2s}
+#loading.lift{background:none;pointer-events:none}#loading.lift .shade{opacity:0;transition:opacity .45s}#loading.lift #loading-words{opacity:0;transition:opacity .2s}#loading.lift .mark{opacity:0;transition:opacity .3s .9s}
+@media(max-aspect-ratio:105/100){#loading{--km:20;--cy:54.29%}#loading .shade{background:linear-gradient(#141a1700 52%,#141a17e6 78%)}}
+@media(prefers-reduced-motion:reduce){#loading.fade{transition-duration:.2s}.load-skip{animation-duration:.01s}}

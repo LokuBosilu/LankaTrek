@@ -10,10 +10,10 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "loading": "node tests/loading.mjs", "build": "tsc && vite build",
     "start": "node server/index.js",
     "test": "vitest run",
-    "e2e": "node tests/buyer.mjs desktop phone && node tests/buyer.mjs tablet calm && node tests/buyer.mjs keys no3d", "smooth": "node tests/smooth.mjs"
+    "e2e": "node tests/buyer.mjs desktop phone && node tests/buyer.mjs tablet calm && node tests/buyer.mjs keys no3d && node tests/loading.mjs", "smooth": "node tests/smooth.mjs"
   },
   "dependencies": {
     "compression": "^1.8.2",
