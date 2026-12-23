@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { price, type Tour } from '../../shared/enquiry.js';
 import type { World } from '../world/world';
 import { DAYS, KINDS, LEVELS, NONE, REGIONS, TOURS, fits, folk, money, thumb, type Filter } from './data';
@@ -12,11 +12,12 @@ const Pick = ({ label, value, set, options }: { label: string; value: string; se
 const PICKS = [20, 19, 1, 43, 14, 51, 26, 85, 11, 86];
 const each = (t: Tour, n: number) => price(t, n)?.each ?? t.from;
 
-export const Finder = memo(({ world, people, setPeople, onOpen }: { world: World | null; people: number; setPeople: (n: number) => void; onOpen: (t: Tour) => void }) => {
+export const Finder = memo(({ jump, world, people, setPeople, onOpen }: { jump: { region: string } | null; world: World | null; people: number; setPeople: (n: number) => void; onOpen: (t: Tour) => void }) => {
   const [f, setF] = useState<Filter>(NONE), [all, setAll] = useState(false), pins = useRef(new Map<string, HTMLButtonElement>()), top = useRef<HTMLDivElement>(null);
   const list = useMemo(() => { const l = TOURS.filter((t) => fits(t, f)); const rank = (t: Tour) => { const i = PICKS.indexOf(t.id); return i < 0 ? 99 : i; }; return l.sort((a, b) => (f.sort === 'price' ? each(a, people) - each(b, people) : f.sort === 'days' ? a.days - b.days || each(a, people) - each(b, people) : rank(a) - rank(b))); }, [f, people]);
   useEffect(() => { if (!world) return; world.setPins(REGIONS.flatMap((r) => { const el = pins.current.get(r.id); return el ? [{ el, lat: r.lat, lon: r.lon }] : []; })); }, [world]);
   useEffect(() => { world?.setFocus(REGIONS.find((r) => r.id === f.region) ?? null); }, [world, f.region]);
+  useLayoutEffect(() => { if (jump) { setF({ ...NONE, region: jump.region }); setAll(false); } }, [jump]); // an area picked in the footer
   const set = (p: Partial<Filter>) => { setF({ ...f, ...p }); setAll(false); const el = top.current; if (el && el.getBoundingClientRect().top < -40) el.scrollIntoView({ block: 'start' }); };
   const shown = all ? list : list.slice(0, 10), any = f.region || f.days || f.level || f.kind, region = REGIONS.find((r) => r.id === f.region);
   return (

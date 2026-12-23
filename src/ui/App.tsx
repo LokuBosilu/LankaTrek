@@ -6,11 +6,12 @@ import { goBack } from '../loading/place';
 import { Sound } from '../sound';
 import { STOPS } from '../stops';
 import { Finder } from './Finder';
+import { Footer } from './Footer';
 import { Nav } from './Nav';
 import { Photos } from './Photos';
 import { Plan } from './Plan';
 import { Profile } from './Profile';
-import { Footer, Kit, Reviews, Team } from './Sections';
+import { Kit, Reviews, Team } from './Sections';
 import { Sheet } from './Sheet';
 import { Finds, Panel, Stop, Zoom } from './Stops';
 import { STAR, TOURS, money } from './data';
@@ -34,6 +35,7 @@ export const App = () => {
   useEffect(() => { const h = () => setOpen(fromHash()); addEventListener('popstate', h); addEventListener('hashchange', h); return () => { removeEventListener('popstate', h); removeEventListener('hashchange', h); }; }, []);
   const show = useCallback((t: Tour | null) => { setOpen(t); history[t && !location.hash ? 'pushState' : 'replaceState'](null, '', t ? `#trek/${t.id}` : location.pathname + location.search); }, []);
   const ask = useCallback((t: Tour | null) => { setTrek(t); show(null); requestAnimationFrame(() => { go('plan'); setTimeout(() => document.querySelector<HTMLInputElement>('.camp-form input[name=name]')?.focus({ preventScroll: true }), 500); }); }, [show]);
+  const [jump, setJump] = useState<{ region: string } | null>(null), region = useCallback((id: string) => { setJump({ region: id }); go('treks'); document.querySelector<HTMLElement>('#treks-title')?.focus({ preventScroll: true }); }, []);
   const look = useCallback((n: string) => setZoom({ list: [n], i: 0 }), []), wide = useCallback((list: string[], i: number) => setZoom({ list, i }), []);
 
   return (
@@ -58,12 +60,12 @@ export const App = () => {
           <p>That is the price per person for four or more. Guide, transport from Kandy, tickets, camping gear, leech socks and 8 main meals are included.</p>
           <div className="acts"><button className="btn" onClick={() => show(STAR)}>See this trek</button><button className="btn ghost" onClick={() => go('treks')}>See the whole island</button></div>
         </Panel></div></section>
-        <Finder world={world} people={people} setPeople={setPeople} onOpen={show} />
+        <Finder jump={jump} world={world} people={people} setPeople={setPeople} onOpen={show} />
         <Photos onLook={wide} />
         <Kit /><Reviews onOpen={show} /><Team />
         <Plan trek={trek} setTrek={setTrek} people={people} setPeople={setPeople} />
       </main>
-      <Footer />
+      <Footer onRegion={region} />
       <Profile heights={profile} world={world} stop={STOPS[at].id} />
       {open && <Sheet key={open.id} tour={open} people={people} setPeople={setPeople} onClose={() => show(null)} onAsk={ask} onLook={wide} />}
       {zoom && <Zoom {...zoom} onMove={(i) => setZoom({ ...zoom, i })} onClose={() => setZoom(null)} />}

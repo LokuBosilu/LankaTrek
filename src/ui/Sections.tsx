@@ -25,12 +25,3 @@ export const Team = () => (
     <div className="faces"><img src="/img/team-thathsara.webp" width="640" height="640" loading="lazy" alt="Thathsara Munasingha" /><img src="/img/team-ashen.webp" width="640" height="640" loading="lazy" alt="Ashen Samod" /></div>
   </div></section>
 );
-export const Footer = () => (
-  <footer><div className="wrap">
-    <div><img src="/img/logo.webp" width="640" height="184" alt="Lanka Trek" loading="lazy" /><p>Journey Beyond the Ordinary</p></div>
-    <div><h2>Contact</h2><a href="https://wa.me/94777562425">WhatsApp +94 77 756 2425</a><a href="mailto:bookings@lankatrek.com">bookings@lankatrek.com</a><p>436A Methsara, Delgalla, Sri Lanka</p></div>
-    <div><h2>Follow</h2>{[['Instagram', 'https://www.instagram.com/lankatrek/'], ['Facebook', 'https://www.facebook.com/share/1TcnsFQjrK/'], ['TikTok', 'https://www.tiktok.com/@lanka.trek']].map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer">{n}</a>)}</div>
-    <div><h2>Terms</h2>{[['Refund policy', 'refund-policy'], ['Terms and conditions', 'terms-and-conditions'], ['Privacy policy', 'privacy-policy']].map(([n, u]) => <a key={u} href={`https://www.lankatrek.com/${u}/`} target="_blank" rel="noopener noreferrer">{n}</a>)}</div>
-    <p className="credit">Mountain shapes: Copernicus DEM GLO-30, © DLR and Airbus, provided under Copernicus by the European Union and ESA, and Mapzen terrain tiles. Land cover: ESA WorldCover 2021, CC BY 4.0. Place positions: © OpenStreetMap contributors. The path in the 3D walk joins real places on the trek and is not a GPS track. Do not use it to find your way.</p>
-  </div></footer>
-);

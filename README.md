@@ -74,6 +74,8 @@ Then open http://localhost:4190. To use another port, set `PORT` before `npm sta
 | `scripts` | Tools that prepared the photos, tour data and map data |
 | `tests` | All the tests |
 
+`scripts/skyline.mjs` draws the mountain skyline above the footer from the same height data.
+
 `scripts/loading.mjs` makes the small map and the contour lines for the loading screen from `public/data/knuckles.bin`.
 
 `scripts/assets.mjs` and `scripts/terrain.mjs` need raw downloads that are not in this repo. You do not need them to run the site, because their results are already in `public` and `shared`.
